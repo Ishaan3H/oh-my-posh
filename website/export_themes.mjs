@@ -27,13 +27,6 @@ const CONFIG = {
   // build/ output as dead weight. Regenerated on every build (see the "themes" npm
   // script) and gitignored, exactly like the PNGs it replaces.
   MANIFEST_FILE: join(__dirname, 'generated/themes.json'),
-  // The prompt the homepage shows, rendered from oh-my-posh's own built-in default config
-  // (src/config/default.go) rather than any bundled theme, so it is exactly what a reader gets
-  // after running the install command directly above it. Written on its own rather than read out
-  // of the manifest: that file is ~500KB of inlined SVG, and a plain import of it from
-  // src/pages/index.js would put every one of the 124 themes into the landing page's own chunk -
-  // see plugins/themes/index.js on why the gallery pays that cost only on its own page.
-  HERO_FILE: join(__dirname, 'generated/hero.json'),
   CONCURRENCY: 8,
   THEME_EXTENSIONS: ['.omp.json', '.omp.toml', '.omp.yaml'],
   SEGMENT_DATA_FILE: join(__dirname, 'segment_data.json'),
@@ -46,10 +39,8 @@ const CONFIG = {
   RAW_GITHUB_BASE_URL: 'https://raw.githubusercontent.com/JanDeDobbeleer/oh-my-posh/main/themes',
   // Infima's own light-theme background (no --ifm-background-color override lives in
   // custom.css, so this is Infima's default) - every SVG this exporter renders for the site's
-  // own light/dark toggle (the hero, and each theme's own light-mode render below) needs an
-  // explicit canvas background for its light half: most bundled themes (and always the hero's
-  // built-in default config) set no terminal background of their own, so without this flag they
-  // fall back to svg's own dark default (svg.go's defaultCanvasBackground) regardless of which
+  // own light/dark toggle needs an explicit canvas background for its light half: most bundled
+  // themes set no terminal background of their own, so without this flag they fall back to svg's own dark default (svg.go's defaultCanvasBackground) regardless of which
   // mode the reader's browser is in. A theme that *does* set its own terminal background (e.g.
   // tokyonight_storm) is unaffected either way - config_export_image.go's --background-color
   // always loses to a theme's own background, exactly like a real terminal would.
@@ -226,10 +217,6 @@ async function buildDataFileWithTrending() {
 // when it contains spaces.
 const OMP_BIN = process.env.OMP_BIN || 'oh-my-posh';
 
-// configPath is null for the homepage's own render: oh-my-posh with no --config falls back to
-// the config it builds in Go (src/config/default.go), which is the prompt someone sees before
-// they have configured anything. There is no file to point at, and no bundled theme matches it.
-//
 // backgroundColor is optional (see LIGHT_BACKGROUND) - it is what makes a theme's own light-mode
 // render actually light when the theme sets no terminal background of its own; a theme that does
 // (e.g. tokyonight_storm) keeps its own look regardless, since --background-color always loses
@@ -239,7 +226,7 @@ function buildPoshArgs(configPath, outputPath, backgroundColor) {
     'config',
     'export',
     'image',
-    ...(configPath ? [`--config=${configPath}`] : []),
+    `--config=${configPath}`,
     `--output=${outputPath}`,
     `--font-family=${CONFIG.FONT_FAMILY}`,
     `--cell-width=${CONFIG.CELL_WIDTH}`,
@@ -275,7 +262,7 @@ function buildPoshArgs(configPath, outputPath, backgroundColor) {
 // what "Open in Studio" (ThemeGallery/index.js) needs to fetch and parse the theme's actual
 // config at click time - see RAW_GITHUB_BASE_URL's own comment for why that's a URL, not the
 // file content itself. svgLight is the theme's own light-mode render (see LIGHT_BACKGROUND) -
-// <ThemeCard/> ships both and picks between them the same way the homepage hero does.
+// <ThemeCard/> ships both and picks between them with CSS.
 function buildManifestEntry(themeName, themeFile, svg, svgLight) {
   return {
     name: themeName,
@@ -331,8 +318,7 @@ async function exportTheme(themeFile) {
   return { entry: buildManifestEntry(themeName, themeFile, svg, svgLight), fileName: themeFile };
 }
 
-// One render, returning the SVG. label only ever appears in messages, so the caller can name
-// what it asked for - a theme file, or the built-in default config, which has no file at all.
+// One render, returning the SVG. label only ever appears in messages.
 // backgroundColor is optional (see buildPoshArgs).
 async function renderSVG(configPath, label, backgroundColor) {
   // A per-run scratch path, like buildDataFileWithTrending's temp data file: the svg only needs
@@ -401,13 +387,6 @@ async function main() {
     await promises.writeFile(CONFIG.MANIFEST_FILE, JSON.stringify(manifest));
 
     console.log(`Successfully exported ${manifest.length} themes to ${CONFIG.MANIFEST_FILE}`);
-
-    const heroSVG = await renderSVG(null, 'the default config');
-    const heroSVGLight = await renderSVG(null, 'the default config (light)', CONFIG.LIGHT_BACKGROUND);
-
-    await promises.writeFile(CONFIG.HERO_FILE, JSON.stringify({ svg: heroSVG, svgLight: heroSVGLight }));
-
-    console.log(`Wrote the default config to ${CONFIG.HERO_FILE} for the homepage`);
 
     // buildDataFileWithTrending only returns a path other than the committed file when it
     // actually wrote a scratch copy with the trending track baked in (see its own comment); on any

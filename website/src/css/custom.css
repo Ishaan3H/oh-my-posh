@@ -63,8 +63,8 @@ html[data-theme="dark"] {
 
 /* Shared "show only the render matching the reader's light/dark toggle" pair - any component
    that ships two pre-rendered SVGs (one per mode) rather than picking one client-side wraps each
-   in one of these instead of introducing its own version: the homepage hero
-   (src/pages/index.js) and the theme gallery (ThemeGallery/index.js) both need it. defaultMode is
+   in one of these instead of introducing its own version, like the theme gallery
+   (ThemeGallery/index.js). defaultMode is
    'light' (docusaurus.config.js), so light is the unadorned baseline here and dark is the
    html[data-theme="dark"] override, the same convention --omp-card-background above uses.
    The selector is doubled (.omp-light-only.omp-light-only) to raise specificity to (0,2,0):

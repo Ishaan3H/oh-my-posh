@@ -29,7 +29,7 @@ export function buildRenderOptions(columns) {
 }
 
 // Infima's own light-theme background (no --ifm-background-color override lives in
-// custom.css) - same value export_themes.mjs's LIGHT_BACKGROUND renders the gallery/hero's
+// custom.css) - same value export_themes.mjs's LIGHT_BACKGROUND renders the gallery's
 // light variant against, so the studio's live preview matches every other build-time render
 // that already follows the site's color mode. Passed as the wasm render() call's own
 // options.backgroundColor (see src/wasm/main.go), which only ever fills in for a theme that

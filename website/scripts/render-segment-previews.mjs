@@ -54,7 +54,7 @@ const CONFIG = {
   FILL_ASCENT: VICTOR_MONO.FILL_ASCENT,
   FILL_DESCENT: VICTOR_MONO.FILL_DESCENT,
   // Infima's own light-theme background - same value export_themes.mjs's LIGHT_BACKGROUND
-  // renders the theme gallery/hero's light variant against, reused here so a segment doc's
+  // renders the theme gallery's light variant against, reused here so a segment doc's
   // static preview switches with the site's own dark/light toggle instead of always looking
   // like a dark-mode terminal (see Config.js's <EditableConfig/>).
   LIGHT_BACKGROUND: EXPORT_THEMES_CONFIG.LIGHT_BACKGROUND,

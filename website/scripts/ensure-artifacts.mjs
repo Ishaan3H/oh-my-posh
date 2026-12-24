@@ -1,10 +1,10 @@
 #!/usr/bin/env node
-// Generates the three build artifacts the site cannot start without, but only the ones that are
+// Generates the build artifacts the site cannot start without, but only the ones that are
 // actually missing or out of date. Wired as prestart/prebuild (see package.json), so `npm run
 // start` from a fresh clone works instead of failing in the themes plugin's loadContent with a
 // note about a file it cannot write itself.
 //
-// CI does not need this - .github/workflows/docs.yml still runs the three scripts as explicit
+// CI does not need this - .github/workflows/docs.yml still runs the scripts as explicit
 // steps before building, and by the time the Docusaurus build runs every artifact is present and
 // newer than its sources, so every check below short-circuits.
 //
@@ -33,10 +33,7 @@ const ARTIFACTS = [
   {
     name: 'theme gallery',
     script: 'themes',
-    // Two outputs from one script: the full manifest the gallery imports, and the single default
-    // theme the homepage does (see export_themes.mjs's HERO_FILE). Both have to be checked, or
-    // adding the hero to an otherwise up-to-date checkout would never regenerate.
-    output: [join(WEBSITE_DIR, 'generated', 'themes.json'), join(WEBSITE_DIR, 'generated', 'hero.json')],
+    output: [join(WEBSITE_DIR, 'generated', 'themes.json')],
     inputs: [SRC_DIR, ...binaryInput(), join(REPO_DIR, 'themes'), join(WEBSITE_DIR, 'export_themes.mjs'), join(WEBSITE_DIR, 'segment_data.json')],
     needsCLI: true,
   },
@@ -53,6 +50,21 @@ const ARTIFACTS = [
     output: [join(WEBSITE_DIR, 'static', 'omp.wasm')],
     inputs: [SRC_DIR],
     needsCLI: false,
+  },
+  {
+    // Renders through the wasm module, so it has to stay after it.
+    name: 'homepage terminal',
+    script: 'hero',
+    output: [join(WEBSITE_DIR, 'generated', 'hero.json')],
+    inputs: [
+      SRC_DIR,
+      ...binaryInput(),
+      join(WEBSITE_DIR, 'static', 'omp.wasm'),
+      join(WEBSITE_DIR, 'font-metrics.mjs'),
+      join(WEBSITE_DIR, 'segment_data.json'),
+      ...['render-hero.mjs', 'hero-scenes.mjs', 'split-prompt.mjs'].map((script) => join(__dirname, script)),
+    ],
+    needsCLI: true,
   },
 ];
 
