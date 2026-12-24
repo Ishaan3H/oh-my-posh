@@ -18,6 +18,7 @@ function labels(svg) {
 test('a prompt splits around the cursor without the window or watermark', () => {
   const cases = [
     { name: 'both prompts', row: text('left', 10) + text('_', 50) + text('   ', 60) + text('right', 90), left: ['left'], right: ['right'] },
+    { name: 'a right-aligned block', row: text('left', 10) + text(' '.repeat(12), 50) + text('right', 170) + text('_', 220), left: ['left'], right: ['right'] },
     { name: 'no right prompt', row: text('left', 10) + text('_', 50), left: ['left'], right: null },
   ];
 

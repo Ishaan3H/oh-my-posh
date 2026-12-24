@@ -3,6 +3,8 @@
 // prompts, so this cuts the row into a left and a right SVG and drops everything else.
 const FONT_SIZE = 16;
 const CURSOR = '_';
+// A right-aligned block is pushed there with spaces. No segment pads itself with this many.
+const ALIGNMENT_PADDING = /^ {10,}$/;
 const ELEMENT = /<(rect|text)\b([^>]*?)(?:\/>|>([^<]*)<\/text>)/g;
 
 function attribute(attributes, name) {
@@ -51,15 +53,21 @@ export function splitPrompt(svg, metrics) {
   // The renderer puts the baseline three quarters down the row (src/svg/svg.go's baselineRatio).
   const top = cursor.y - metrics.LINE_HEIGHT * FONT_SIZE * 0.75;
   const isVisible = ({ type, text }) => type === 'rect' || text.trim() !== '';
-  const left = elements.slice(0, cursorIndex).filter(isVisible);
-  const right = elements.slice(cursorIndex + 1).filter((element) => isVisible(element) && element.y <= cursor.y);
+  const beforeCursor = elements.slice(0, cursorIndex);
+  const leftEnd = beforeCursor.find(({ type, text }) => type === 'text' && ALIGNMENT_PADDING.test(text)) ?? cursor;
+  const promptElements = beforeCursor.filter(isVisible);
+  const left = promptElements.filter(({ x }) => x < leftEnd.x);
+  const right = [
+    ...promptElements.filter(({ x }) => x >= leftEnd.x),
+    ...elements.slice(cursorIndex + 1).filter((element) => isVisible(element) && element.y <= cursor.y),
+  ];
 
-  if (left.some(({ type, y }) => type === 'text' && y !== cursor.y)) {
+  if (promptElements.some(({ type, y }) => type === 'text' && y !== cursor.y)) {
     throw new Error('the rendered prompt spans more than one row');
   }
 
   return {
-    left: crop(left, left[0]?.x, cursor.x, top, metrics),
+    left: crop(left, left[0]?.x, leftEnd.x, top, metrics),
     right: crop(right, right[0]?.x, Math.max(...right.map(({ x, width }) => x + width)), top, metrics),
   };
 }
